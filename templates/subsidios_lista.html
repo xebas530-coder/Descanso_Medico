@@ -1,0 +1,170 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container">
+    <h3 class="mb-4">Lista Completa de Subsidios</h3>
+    
+    <!-- Filtros de búsqueda -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <form method="get" action="{{ url_for('subsidios_lista.lista_subsidios') }}" class="row g-3">
+                <div class="col-md-3">
+                    <label for="dni" class="form-label">DNI</label>
+                    <input type="number" class="form-control" id="dni" name="dni" 
+                           placeholder="Buscar por DNI" value="{{ filter_dni }}">
+                </div>
+                <div class="col-md-3">
+                    <label for="estado" class="form-label">Estado</label>
+                    <select class="form-select" id="estado" name="estado">
+                        <option value="">Todos</option>
+                        <option value="Pendiente" {% if filter_estado == 'Pendiente' %}selected{% endif %}>Pendiente</option>
+                        <option value="Enviado" {% if filter_estado == 'Enviado' %}selected{% endif %}>Enviado</option>
+                        <option value="Aprobado" {% if filter_estado == 'Aprobado' %}selected{% endif %}>Aprobado</option>
+                        <option value="Rechazado" {% if filter_estado == 'Rechazado' %}selected{% endif %}>Rechazado</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label for="fecha" class="form-label">Mes/Año</label>
+                    <input type="month" class="form-control" id="fecha" name="fecha" value="{{ filter_fecha }}">
+                </div>
+                <div class="col-md-3 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary me-2">
+                        <i class="fas fa-search"></i> Buscar
+                    </button>
+                    <a href="{{ url_for('subsidios_lista.lista_subsidios') }}" class="btn btn-outline-secondary">
+                        <i class="fas fa-undo"></i> Limpiar
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Tabla de resultados -->
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-primary">
+                        <tr>
+                            <th>#</th>
+                            <th>Trabajador</th>
+                            <th>DNI</th>
+                            <th>Periodo</th>
+                            <th>Días Subs.</th>
+                            <th>Monto</th>
+                            <th>Estado</th>
+                            <th>Generado</th>
+                            <th>Registrado</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for s in lista %}
+                        <tr>
+                            <td>{{ (current_page - 1) * per_page + loop.index }}</td>
+                            <td>{{ s.nombre_completo }}</td>
+                            <td>{{ s.dni }}</td>
+                            <td>
+                                {{ s.fecha_inicio }}<br>
+                                <small class="text-muted">al</small><br>
+                                {{ s.fecha_fin }}
+                            </td>
+                            <td class="text-center">
+                                <span class="badge bg-primary">{{ s.dias_subsidiables }}</span>
+                            </td>
+                            <td class="text-end">{{ s.monto_fmt }}</td>
+                            <td class="text-center">
+                                {% if s.estado == 'Pendiente' %}
+                                    <span class="badge bg-warning text-dark">{{ s.estado }}</span>
+                                {% elif s.estado == 'Enviado' %}
+                                    <span class="badge bg-info">{{ s.estado }}</span>
+                                {% elif s.estado == 'Aprobado' %}
+                                    <span class="badge bg-success">{{ s.estado }}</span>
+                                {% elif s.estado == 'Rechazado' %}
+                                    <span class="badge bg-danger">{{ s.estado }}</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">{{ s.estado }}</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ s.fecha_generacion }}</td>
+                            <td>{{ s.fecha_registro }}</td>
+                            <td>
+                                <div class="btn-group btn-group-sm" role="group">
+                                    <a href="{{ url_for('subsidios.ver_subsidio', subsidio_id=s.id) }}" 
+                                       class="btn btn-outline-primary" title="Ver detalle">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                    <a href="{{ url_for('subsidios.imprimir_pdf', subsidio_id=s.id) }}" 
+                                       class="btn btn-outline-secondary" title="Descargar PDF">
+                                        <i class="fas fa-file-pdf"></i>
+                                    </a>
+                                    {% if s.estado == 'Pendiente' %}
+                                    <a href="{{ url_for('subsidios.marcar_pagado', subsidio_id=s.id) }}" 
+                                       class="btn btn-outline-success" title="Marcar como pagado"
+                                       onclick="return confirm('¿Confirmar pago de este subsidio?')">
+                                        <i class="fas fa-check-circle"></i>
+                                    </a>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="10" class="text-center text-muted py-4">
+                                <i class="fas fa-info-circle me-2"></i>No se encontraron subsidios registrados
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Paginación -->
+            {% if total_pages > 1 %}
+            <nav aria-label="Page navigation" class="mt-4">
+                <ul class="pagination justify-content-center">
+                    <li class="page-item {% if current_page == 1 %}disabled{% endif %}">
+                        <a class="page-link" 
+                           href="{{ url_for('subsidios_lista.lista_subsidios', 
+                                          page=current_page-1,
+                                          dni=filter_dni,
+                                          estado=filter_estado,
+                                          fecha=filter_fecha) }}" 
+                           aria-disabled="{{ current_page == 1 }}">
+                            Anterior
+                        </a>
+                    </li>
+                    
+                    {% for p in range(1, total_pages + 1) %}
+                        {% if p >= current_page - 2 and p <= current_page + 2 %}
+                        <li class="page-item {% if p == current_page %}active{% endif %}">
+                            <a class="page-link" 
+                               href="{{ url_for('subsidios_lista.lista_subsidios', 
+                                              page=p,
+                                              dni=filter_dni,
+                                              estado=filter_estado,
+                                              fecha=filter_fecha) }}">
+                                {{ p }}
+                            </a>
+                        </li>
+                        {% endif %}
+                    {% endfor %}
+                    
+                    <li class="page-item {% if current_page == total_pages %}disabled{% endif %}">
+                        <a class="page-link" 
+                           href="{{ url_for('subsidios_lista.lista_subsidios', 
+                                          page=current_page+1,
+                                          dni=filter_dni,
+                                          estado=filter_estado,
+                                          fecha=filter_fecha) }}" 
+                           aria-disabled="{{ current_page == total_pages }}">
+                            Siguiente
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

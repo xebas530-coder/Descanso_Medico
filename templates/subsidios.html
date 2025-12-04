@@ -1,0 +1,648 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container">
+    {% if modo == 'seleccion' %}
+    <!-- Vista de selección de descansos -->
+    <div class="card shadow-lg">
+        <div class="card-header bg-primary text-white">
+            <h3 class="mb-0">
+                <i class="fas fa-file-medical me-2"></i>Seleccionar Descanso Médico para Subsidio
+            </h3>
+        </div>
+        <div class="card-body">
+            {% if descansos %}
+            <div class="table-responsive">
+                <table class="table table-hover table-striped">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>DNI</th>
+                            <th>Trabajador</th>
+                            <th>Fecha Inicio</th>
+                            <th>Fecha Fin</th>
+                            <th>Días</th>
+                            <th>Días Subs.</th>
+                            <th>Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for descanso in descansos %}
+                        <tr>
+                            <td>{{ descanso.dni }}</td>
+                            <td>{{ descanso.nombre_completo }}</td>
+                            <td>{{ descanso.fecha_inicio.strftime('%d/%m/%Y') }}</td>
+                            <td>{{ descanso.fecha_fin.strftime('%d/%m/%Y') }}</td>
+                            <td class="text-center">{{ descanso.dias }}</td>
+                            <td class="text-center">
+                                <span class="badge bg-success">{{ descanso.dias_subsidiables }}</span>
+                            </td>
+                            <td class="text-center">
+                                <a href="{{ url_for('subsidios.registrar_subsidio', descanso_id=descanso.id) }}" 
+                                   class="btn btn-sm btn-success" title="Generar Subsidio">
+                                    <i class="fas fa-calculator me-1"></i> Calcular
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="alert alert-info text-center">
+                <i class="fas fa-info-circle me-2"></i>
+                No hay descansos médicos que califiquen para subsidio
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    {% elif modo == 'registro' %}
+    <!-- Vista de registro de subsidio -->
+    <div class="card shadow-lg">
+        <div class="card-header bg-primary text-white">
+            <h3 class="mb-0">
+                <i class="fas fa-file-invoice-dollar me-2"></i>Registro de Subsidio
+            </h3>
+        </div>
+        
+        <!-- Datos del trabajador -->
+        <div class="card-body border-bottom">
+            <h5 class="card-title text-primary mb-4">
+                <i class="fas fa-user-tie me-2"></i>Datos del Trabajador
+            </h5>
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label fw-bold">DNI:</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-id-card"></i></span>
+                        <input type="text" class="form-control" value="{{ datos.dni }}" readonly>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-bold">Nombre:</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-user"></i></span>
+                        <input type="text" class="form-control" value="{{ datos.nombre_completo }}" readonly>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-bold">Tipo Trabajador:</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-briefcase"></i></span>
+                        <input type="text" class="form-control" value="{{ datos.tipo_trabajador }}" readonly>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Datos del descanso médico -->
+        <div class="card-body border-bottom">
+            <h5 class="card-title text-primary mb-4">
+                <i class="fas fa-calendar-alt me-2"></i>Datos del Descanso Médico
+            </h5>
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label fw-bold">Fecha Inicio:</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-calendar-day"></i></span>
+                        <input type="text" class="form-control" value="{{ datos.fecha_inicio.strftime('%d/%m/%Y') }}" readonly>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-bold">Fecha Fin:</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-calendar-week"></i></span>
+                        <input type="text" class="form-control" value="{{ datos.fecha_fin.strftime('%d/%m/%Y') }}" readonly>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-bold">Días Totales:</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-clock"></i></span>
+                        <input type="text" class="form-control" value="{{ datos.dias }}" readonly>
+                        <span class="input-group-text">días</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Cálculo de días subsidiables -->
+        <div class="card-body border-bottom">
+            <h5 class="card-title text-primary mb-4">
+                <i class="fas fa-calculator me-2"></i>Cálculo de Días Subsidiables
+            </h5>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label fw-bold">Días Acumulados:</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-calendar-check"></i></span>
+                        <input type="text" class="form-control" value="{{ datos.total_dias }}" readonly>
+                        <span class="input-group-text">días</span>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-bold">Días Subsidiables:</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-file-invoice-dollar"></i></span>
+                        <input type="text" class="form-control bg-success text-white" value="{{ datos.dias_subsidiables }}" readonly>
+                        <span class="input-group-text">días</span>
+                    </div>
+                </div>
+            </div>
+            <div class="mt-2 text-muted small">
+                <i class="fas fa-info-circle me-1"></i>
+                Los días subsidiables se calculan como: (Días Acumulados - 20 días asumidos por la empresa)
+            </div>
+        </div>
+        
+        <!-- Formulario de remuneraciones -->
+        <form method="POST" id="formSubsidio" class="needs-validation" novalidate>
+            <div class="card-body">
+                <h5 class="card-title text-primary mb-4">
+                    <i class="fas fa-money-bill-wave me-2"></i>Cálculo de Subsidio - Últimas 12 Remuneraciones
+                </h5>
+                
+                {% if meses_completos > 0 %}
+                <div class="alert alert-info mb-4">
+                    <i class="fas fa-info-circle me-2"></i>
+                    Se han cargado automáticamente los últimos {{ meses_completos }} registros de remuneraciones. 
+                    Los campos cargados aparecen en azul claro. Verifique y complete los meses faltantes.
+                </div>
+                {% endif %}
+                
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover align-middle">
+                        <thead class="table-primary">
+                            <tr class="text-center">
+                                <th>Mes</th>
+                                <th>Año</th>
+                                <th>Sueldo Básico</th>
+                                <th>Asignación Familiar</th>
+                                <th>Horas Extras 25%</th>
+                                <th>Horas Extras 35%</th>
+                                <th>Bono Nocturno</th>
+                                <th>Prima Textil</th>
+                                <th>Total Mes</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-remuneraciones">
+                            {% for i in range(12) %}
+                            <tr>
+                                <td>
+                                    <select name="mes_{{i}}" class="form-select" required>
+                                        <option value="">Seleccione</option>
+                                        {% for num, mes in meses %}
+                                        <option value="{{ num }}" {% if remuneraciones[i].mes == num %}selected{% endif %}>
+                                            {{ mes }}
+                                        </option>
+                                        {% endfor %}
+                                    </select>
+                                    <div class="invalid-feedback">
+                                        Seleccione el mes
+                                    </div>
+                                </td>
+                                <td>
+                                    <input type="number" name="anio_{{i}}" class="form-control" 
+                                           value="{{ remuneraciones[i].anio }}" readonly>
+                                </td>
+                                <td>
+                                    <input type="number" step="0.01" min="0" name="sueldo_{{i}}" 
+                                           class="form-control monto" required
+                                           value="{{ remuneraciones[i].sueldo if remuneraciones[i].sueldo else '' }}">
+                                    <div class="invalid-feedback">
+                                        Ingrese un valor válido
+                                    </div>
+                                </td>
+                                <td>
+                                    <input type="number" step="0.01" min="0" name="asignacion_{{i}}" 
+                                           class="form-control monto"
+                                           value="{{ remuneraciones[i].asig_familiar if remuneraciones[i].asig_familiar else '' }}">
+                                </td>
+                                <td>
+                                    <input type="number" step="0.01" min="0" name="he25_{{i}}" 
+                                           class="form-control monto"
+                                           value="{{ remuneraciones[i].he25 if remuneraciones[i].he25 else '' }}">
+                                </td>
+                                <td>
+                                    <input type="number" step="0.01" min="0" name="he35_{{i}}" 
+                                           class="form-control monto"
+                                           value="{{ remuneraciones[i].he35 if remuneraciones[i].he35 else '' }}">
+                                </td>
+                                <td>
+                                    <input type="number" step="0.01" min="0" name="bono_nocturno_{{i}}" 
+                                           class="form-control monto"
+                                           value="{{ remuneraciones[i].bono_nocturno if remuneraciones[i].bono_nocturno else '' }}">
+                                </td>
+                                <td>
+                                    <input type="number" step="0.01" min="0" name="prima_textil_{{i}}" 
+                                           class="form-control monto"
+                                           value="{{ remuneraciones[i].prima_textil if remuneraciones[i].prima_textil else '' }}">
+                                </td>
+                                <td class="text-end">
+                                    <input type="number" step="0.01" min="0" name="total_{{i}}" 
+                                           class="form-control total-mes bg-light" readonly
+                                           value="{{ remuneraciones[i].total if remuneraciones[i].total else '' }}">
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot class="table-secondary">
+                            <tr>
+                                <th colspan="8" class="text-end">TOTAL REMUNERACIONES (12 MESES):</th>
+                                <th class="text-end">
+                                    <input type="number" step="0.01" class="form-control bg-light" 
+                                           id="total-remuneraciones" readonly>
+                                </th>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+                
+                <!-- Resultados del cálculo -->
+                <div class="row mt-4">
+                    <div class="col-md-6">
+                        <div class="card border-primary">
+                            <div class="card-header bg-primary text-white">
+                                <h5 class="mb-0">Resumen del Cálculo</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="mb-3">
+                                    <label class="form-label fw-bold">Total Remuneraciones:</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">S/</span>
+                                        <input type="text" class="form-control bg-light" id="resumen-total" readonly>
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label fw-bold">Subsidio Diario (Total/360):</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">S/</span>
+                                        <input type="text" class="form-control bg-light" id="resumen-diario" readonly>
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label fw-bold">Días Subsidiables:</label>
+                                    <div class="input-group">
+                                        <input type="text" class="form-control bg-light" 
+                                               value="{{ datos.dias_subsidiables }}" readonly>
+                                        <span class="input-group-text">días</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card border-success">
+                            <div class="card-header bg-success text-white">
+                                <h5 class="mb-0">Monto del Subsidio</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <span class="fw-bold">Subsidio Diario:</span>
+                                    <span class="fs-5" id="subsidio-diario">S/ 0.00</span>
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <span class="fw-bold">× Días Subsidiables:</span>
+                                    <span class="fs-5">{{ datos.dias_subsidiables }}</span>
+                                </div>
+                                <hr>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="fw-bold fs-4">Total Subsidio:</span>
+                                    <span class="fs-3 fw-bold text-success" id="total-subsidio">S/ 0.00</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Botones de acción -->
+                <div class="d-flex justify-content-between mt-4">
+                    <a href="{{ url_for('subsidios.seleccionar_descanso') }}" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left me-2"></i>Regresar
+                    </a>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save me-2"></i>Guardar Subsidio
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    {% elif modo == 'detalle' %}
+    <!-- Vista de detalle de subsidio -->
+    <div class="card shadow-lg">
+        <div class="card-header bg-primary text-white">
+            <h3 class="mb-0">
+                <i class="fas fa-file-invoice-dollar me-2"></i>Detalle del Subsidio
+            </h3>
+        </div>
+        
+        <!-- Datos del trabajador -->
+        <div class="card-body border-bottom">
+            <div class="row">
+                <div class="col-md-8">
+                    <h5 class="card-title text-primary mb-4">
+                        <i class="fas fa-user-tie me-2"></i>Datos del Trabajador
+                    </h5>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">DNI:</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fas fa-id-card"></i></span>
+                                <input type="text" class="form-control" value="{{ subsidio.dni }}" readonly>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Nombre:</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fas fa-user"></i></span>
+                                <input type="text" class="form-control" value="{{ subsidio.nombre_completo }}" readonly>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <h5 class="card-title text-primary mb-4">
+                        <i class="fas fa-info-circle me-2"></i>Estado del Subsidio
+                    </h5>
+                    <div class="d-flex align-items-center">
+                        <span class="fw-bold me-3">Estado:</span>
+                        {% if subsidio.estado == 'Pendiente' %}
+                        <span class="badge bg-warning text-dark fs-6">{{ subsidio.estado }}</span>
+                        {% elif subsidio.estado == 'Pagado' %}
+                        <span class="badge bg-success fs-6">{{ subsidio.estado }}</span>
+                        {% else %}
+                        <span class="badge bg-secondary fs-6">{{ subsidio.estado }}</span>
+                        {% endif %}
+                    </div>
+                    <div class="mt-2">
+                        <span class="fw-bold me-2">Generado:</span>
+                        <span>{{ subsidio.fecha_generacion.strftime('%d/%m/%Y') }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Datos del descanso médico -->
+        <div class="card-body border-bottom">
+            <h5 class="card-title text-primary mb-4">
+                <i class="fas fa-calendar-alt me-2"></i>Datos del Descanso Médico
+            </h5>
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label fw-bold">Fecha Inicio:</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-calendar-day"></i></span>
+                        <input type="text" class="form-control" value="{{ subsidio.fecha_inicio.strftime('%d/%m/%Y') }}" readonly>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-bold">Fecha Fin:</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-calendar-week"></i></span>
+                        <input type="text" class="form-control" value="{{ subsidio.fecha_fin.strftime('%d/%m/%Y') }}" readonly>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label fw-bold">Días Totales:</label>
+                    <div class="input-group">
+                        <input type="text" class="form-control" value="{{ subsidio.dias }}" readonly>
+                        <span class="input-group-text">días</span>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label fw-bold">Días Subs.:</label>
+                    <div class="input-group">
+                        <input type="text" class="form-control bg-success text-white" value="{{ subsidio.dias_subsidiables }}" readonly>
+                        <span class="input-group-text">días</span>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label fw-bold">Año:</label>
+                    <div class="input-group">
+                        <input type="text" class="form-control" value="{{ subsidio.año }}" readonly>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Detalle de remuneraciones -->
+        <div class="card-body">
+            <h5 class="card-title text-primary mb-4">
+                <i class="fas fa-money-bill-wave me-2"></i>Remuneraciones Consideradas
+            </h5>
+            
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover align-middle">
+                    <thead class="table-primary">
+                        <tr class="text-center">
+                            <th>Mes</th>
+                            <th>Año</th>
+                            <th>Sueldo Básico</th>
+                            <th>Asignación Familiar</th>
+                            <th>Horas Extras 25%</th>
+                            <th>Horas Extras 35%</th>
+                            <th>Bono Nocturno</th>
+                            <th>Prima Textil</th>
+                            <th>Total Mes</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for rem in subsidio.remuneraciones %}
+                        <tr>
+                            <td class="text-center">{{ meses[rem.mes] }}</td>
+                            <td class="text-center">{{ rem.anio }}</td>
+                            <td class="text-end">S/ {{ "%.2f"|format(rem.sueldo) }}</td>
+                            <td class="text-end">S/ {{ "%.2f"|format(rem.asignacion_familiar) }}</td>
+                            <td class="text-end">S/ {{ "%.2f"|format(rem.horas_extra_25) }}</td>
+                            <td class="text-end">S/ {{ "%.2f"|format(rem.horas_extra_35) }}</td>
+                            <td class="text-end">S/ {{ "%.2f"|format(rem.bono_nocturno) }}</td>
+                            <td class="text-end">S/ {{ "%.2f"|format(rem.prima_textil) }}</td>
+                            <td class="text-end fw-bold">S/ {{ "%.2f"|format(rem.total) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot class="table-secondary">
+                        <tr>
+                            <th colspan="8" class="text-end">TOTAL REMUNERACIONES (12 MESES):</th>
+                            <th class="text-end fw-bold">S/ {{ "%.2f"|format(subsidio.total_remuneraciones) }}</th>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+            
+            <!-- Resumen del cálculo -->
+            <div class="row mt-4">
+                <div class="col-md-6">
+                    <div class="card border-primary">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="mb-0">Detalle del Cálculo</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Total Remuneraciones:</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">S/</span>
+                                    <input type="text" class="form-control bg-light" 
+                                           value="{{ "%.2f"|format(subsidio.total_remuneraciones) }}" readonly>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Subsidio Diario (Total/360):</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">S/</span>
+                                    <input type="text" class="form-control bg-light" 
+                                           value="{{ "%.2f"|format(subsidio.subsidio_diario) }}" readonly>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Días Subsidiables:</label>
+                                <div class="input-group">
+                                    <input type="text" class="form-control bg-light" 
+                                           value="{{ subsidio.dias_subsidiables }}" readonly>
+                                    <span class="input-group-text">días</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card border-success">
+                        <div class="card-header bg-success text-white">
+                            <h5 class="mb-0">Monto del Subsidio</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <span class="fw-bold">Subsidio Diario:</span>
+                                <span class="fs-5">S/ {{ "%.2f"|format(subsidio.subsidio_diario) }}</span>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <span class="fw-bold">× Días Subsidiables:</span>
+                                <span class="fs-5">{{ subsidio.dias_subsidiables }}</span>
+                            </div>
+                            <hr>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="fw-bold fs-4">Total Subsidio:</span>
+                                <span class="fs-3 fw-bold text-success">S/ {{ "%.2f"|format(subsidio.monto) }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Botones de acción -->
+            <div class="d-flex justify-content-between mt-4">
+                <a href="{{ url_for('subsidios.seleccionar_descanso') }}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left me-2"></i>Regresar
+                </a>
+                <div>
+                    <a href="{{ url_for('subsidios.imprimir_pdf', subsidio_id=subsidio.id) }}" 
+                       class="btn btn-danger me-2" target="_blank">
+                        <i class="fas fa-file-pdf me-2"></i>Generar PDF
+                    </a>
+                    {% if subsidio.estado == 'Pendiente' %}
+                    <button type="button" class="btn btn-success" data-bs-toggle="modal" 
+                            data-bs-target="#modalPagarSubsidio">
+                        <i class="fas fa-check-circle me-2"></i>Marcar como Pagado
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para marcar como pagado -->
+    <div class="modal fade" id="modalPagarSubsidio" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title">Confirmar Pago de Subsidio</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p>¿Está seguro que desea marcar este subsidio como <strong>PAGADO</strong>?</p>
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        Esta acción no se puede deshacer. Asegúrese de haber realizado el pago correspondiente.
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times me-2"></i>Cancelar
+                    </button>
+                    <form method="POST" action="{{ url_for('subsidios.marcar_pagado', subsidio_id=subsidio.id) }}">
+                        <button type="submit" class="btn btn-success">
+                            <i class="fas fa-check-circle me-2"></i>Confirmar Pago
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- JavaScript para el cálculo en tiempo real -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Solo en modo registro
+    {% if modo == 'registro' %}
+    const form = document.getElementById('formSubsidio');
+    const montos = document.querySelectorAll('.monto');
+    const diasSubsidiables = {{ datos.dias_subsidiables }};
+    
+    // Función para calcular totales
+    function calcularTotales() {
+        let totalRemuneraciones = 0;
+        
+        // Calcular total por mes y sumar todo
+        for (let i = 0; i < 12; i++) {
+            const sueldo = parseFloat(document.querySelector(`input[name="sueldo_${i}"]`).value) || 0;
+            const asignacion = parseFloat(document.querySelector(`input[name="asignacion_${i}"]`).value) || 0;
+            const he25 = parseFloat(document.querySelector(`input[name="he25_${i}"]`).value) || 0;
+            const he35 = parseFloat(document.querySelector(`input[name="he35_${i}"]`).value) || 0;
+            const bono = parseFloat(document.querySelector(`input[name="bono_nocturno_${i}"]`).value) || 0;
+            const prima = parseFloat(document.querySelector(`input[name="prima_textil_${i}"]`).value) || 0;
+            
+            const totalMes = sueldo + asignacion + he25 + he35 + bono + prima;
+            document.querySelector(`input[name="total_${i}"]`).value = totalMes.toFixed(2);
+            
+            totalRemuneraciones += totalMes;
+        }
+        
+        // Mostrar total remuneraciones
+        document.getElementById('total-remuneraciones').value = totalRemuneraciones.toFixed(2);
+        document.getElementById('resumen-total').value = totalRemuneraciones.toFixed(2);
+        
+        // Calcular subsidio diario
+        const subsidioDiario = totalRemuneraciones / 360;
+        document.getElementById('resumen-diario').value = subsidioDiario.toFixed(2);
+        document.getElementById('subsidio-diario').textContent = 'S/ ' + subsidioDiario.toFixed(2);
+        
+        // Calcular total subsidio
+        const totalSubsidio = subsidioDiario * diasSubsidiables;
+        document.getElementById('total-subsidio').textContent = 'S/ ' + totalSubsidio.toFixed(2);
+    }
+    
+    // Escuchar cambios en los inputs
+    montos.forEach(input => {
+        input.addEventListener('input', calcularTotales);
+    });
+    
+    // Calcular al cargar la página
+    calcularTotales();
+    {% endif %}
+    
+    // Validación del formulario
+    if (form) {
+        form.addEventListener('submit', function(event) {
+            if (!form.checkValidity()) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+            
+            form.classList.add('was-validated');
+        }, false);
+    }
+});
+</script>
+{% endblock %}

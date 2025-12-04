@@ -1,0 +1,259 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container mt-4">
+    <div class="card shadow">
+        <div class="card-header bg-primary text-white">
+            <h2 class="mb-0"><i class="fas fa-list me-2"></i>Resumen de Descansos Médicos</h2>
+        </div>
+
+        <div class="card-body">
+            <form method="get" class="mb-4">
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <label for="dni" class="form-label">DNI</label>
+                        <input type="number" id="dni" name="dni" class="form-control"
+                               value="{{ filtros.dni }}" placeholder="Buscar por DNI">
+                    </div>
+                    <div class="col-md-3">
+                        <label for="sucursal" class="form-label">Sucursal</label>
+                        <select id="sucursal" name="sucursal" class="form-select">
+                            <option value="">Todas las sucursales</option>
+                            {% for suc in sucursales %}
+                            <option value="{{ suc }}" {% if filtros.sucursal == suc %}selected{% endif %}>{{ suc }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="anio" class="form-label">Año</label>
+                        <select id="anio" name="anio" class="form-select">
+                            {% for y in range(año_actual, año_actual-5, -1) %}
+                            <option value="{{ y }}" {% if filtros.anio == y|string %}selected{% endif %}>{{ y }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fas fa-search me-2"></i>Buscar
+                        </button>
+                    </div>
+                </div>
+            </form>
+
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th>DNI</th>
+                            <th>Nombre</th>
+                            <th>Sucursal</th>
+                            <th>Año</th>
+                            <th>Total Días</th>
+                            <th>Días Subsidio</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in resumen %}
+                        <tr class="{% if r.dias_subsidio > 0 %}table-warning{% endif %}">
+                            <td>{{ r.dni }}</td>
+                            <td>{{ r.nombre_completo }}</td>
+                            <td>{{ r.sucursal }}</td>
+                            <td>{{ r.año }}</td>
+                            <td>
+                                <span class="badge bg-{% if r.total_dias > 20 %}warning{% else %}primary{% endif %}">
+                                    {{ r.total_dias }} días
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge bg-{% if r.dias_subsidio > 0 %}danger{% else %}secondary{% endif %}">
+                                    {{ r.dias_subsidio }} días
+                                </span>
+                            </td>
+                            <td>
+                                <button class="btn btn-sm btn-info ver-detalle"
+                                        data-dni="{{ r.dni }}"
+                                        data-nombre="{{ r.nombre_completo }}"
+                                        data-anio="{{ r.año }}"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#detalleModal">
+                                    <i class="fas fa-eye"></i> Ver Detalle
+                                </button>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="7" class="text-center">No se encontraron registros</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de Detalle -->
+<div class="modal fade" id="detalleModal" tabindex="-1" aria-labelledby="detalleModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title" id="detalleModalLabel">Detalle de Descansos Médicos</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                
+                <!-- Encabezado dividido en columnas -->
+                <div class="row mb-3">
+                    <div class="col-md-4">
+                        <p class="fw-bold mb-1">DNI:</p>
+                        <span id="detalleDNI" class="text-muted"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <p class="fw-bold mb-1">Nombre:</p>
+                        <span id="detalleNombre" class="text-muted"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <p class="fw-bold mb-1">Año:</p>
+                        <span id="detalleAnio" class="badge bg-info text-dark fs-6"></span>
+                    </div>
+                </div>
+
+                <!-- Total días y subsidio -->
+                <div class="row mb-3">
+                    <div class="col-md-4">
+                        <p class="fw-bold mb-1">Total días:</p>
+                        <span id="totalDias" class="badge bg-primary fs-6"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <p class="fw-bold mb-1">Días subsidiados:</p>
+                        <span id="diasSubsidio" class="badge bg-danger fs-6"></span>
+                    </div>
+                </div>
+
+                <!-- Alerta de subsidio -->
+                <div id="alertaSubsidiado" class="alert alert-warning d-none" role="alert">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    <span id="mensajeSubsidio"></span>
+                </div>
+
+                <!-- Tabla de detalle -->
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Inicio</th>
+                                <th>Fin</th>
+                                <th>Días</th>
+                                <th>Diagnóstico</th>
+                                <th>Centro Salud</th>
+                                <th>Estado</th>
+                                <th>Documento</th>
+                            </tr>
+                        </thead>
+                        <tbody id="detalleCuerpo"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <a id="btnGenerarPDF" href="#" target="_blank" class="btn btn-success">
+                    <i class="fas fa-file-pdf me-1"></i> Generar PDF
+                </a>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<style>
+    .table-hover tbody tr:hover {
+        background-color: rgba(13, 110, 253, 0.1);
+    }
+    .badge {
+        font-size: 0.9em;
+        padding: 0.5em 0.75em;
+    }
+    .ver-detalle {
+        min-width: 100px;
+    }
+</style>
+
+<script>
+   document.querySelectorAll('.ver-detalle').forEach(btn => {
+    btn.addEventListener('click', function () {
+        const dni = this.getAttribute('data-dni');
+        const nombre = this.getAttribute('data-nombre');
+        const anio = this.getAttribute('data-anio');
+
+        // NUEVO: Asignar valores a los spans individuales
+        document.getElementById('detalleDNI').textContent = dni;
+        document.getElementById('detalleNombre').textContent = nombre;
+        document.getElementById('detalleAnio').textContent = anio;
+
+        document.getElementById('btnGenerarPDF').href = `/lista/pdf/${dni}/${anio}`;
+
+        document.getElementById('detalleCuerpo').innerHTML = `
+            <tr>
+                <td colspan="7" class="text-center">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Cargando...</span>
+                    </div>
+                </td>
+            </tr>
+        `;
+
+        fetch(`/lista/detalle/${dni}/${anio}`)
+            .then(response => response.json())
+            .then(data => {
+                const diasSubsidio = data.dias_subsidio || 0;
+
+                document.getElementById('totalDias').textContent = `${data.total_dias} días`;
+                document.getElementById('diasSubsidio').textContent = `${diasSubsidio} días`;
+
+                const alerta = document.getElementById('alertaSubsidiado');
+                const mensaje = document.getElementById('mensajeSubsidio');
+
+                if (diasSubsidio > 0) {
+                    mensaje.innerHTML =
+                        `SUBSIDIO ACTIVO: ${diasSubsidio} días cubiertos por ESSALUD (${data.total_dias} días totales)`;
+                    alerta.classList.remove('d-none');
+                } else {
+                    alerta.classList.add('d-none');
+                }
+
+                let html = '';
+                if (data.descansos.length > 0) {
+                    data.descansos.forEach(d => {
+                        html += `
+                            <tr>
+                                <td>${d.fecha_inicio}</td>
+                                <td>${d.fecha_fin}</td>
+                                <td>${d.dias}</td>
+                                <td>${d.diagnostico}</td>
+                                <td>${d.centro_salud}</td>
+                                <td>${d.dias > 20
+                                    ? '<span class="badge bg-warning text-dark">Subsidiado</span>'
+                                    : '<span class="badge bg-secondary">Normal</span>'}</td>
+                                <td>${d.documento ? `<a href="/ver_documento/${d.documento}" target="_blank">Ver</a>` : '-'}</td>
+                            </tr>
+                        `;
+                    });
+                } else {
+                    html = '<tr><td colspan="7" class="text-center">No se encontraron descansos médicos</td></tr>';
+                }
+
+                document.getElementById('detalleCuerpo').innerHTML = html;
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                document.getElementById('detalleCuerpo').innerHTML = `
+                    <tr>
+                        <td colspan="7" class="text-center text-danger">Error al cargar los detalles</td>
+                    </tr>
+                `;
+            });
+    });
+});
+
+</script>
+{% endblock %}

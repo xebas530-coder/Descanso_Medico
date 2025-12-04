@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="es" data-bs-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Descansos Médicos</title>
+    
+    <link rel="icon" href="{{ url_for('static', filename='img/favicon.ico') }}" type="image/x-icon">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    
+    <meta name="description" content="Sistema de gestión de descansos médicos">
+    <meta name="author" content="TuNombre">
+</head>
+<body class="d-flex">
+    <!-- Sidebar -->
+    <div class="sidebar bg-success text-white d-flex flex-column flex-shrink-0 p-3 shadow-lg" id="sidebar">
+        <div class="sidebar-header d-flex justify-content-between align-items-center mb-4">
+            <div class="user-info text-center w-100">
+                <div class="avatar mb-2">
+                    <i class="fas fa-user-circle fa-3x"></i>
+                </div>
+                <h5 class="user_text mb-0">{{ session['usuario'] }}</h5>
+                <small class="user_text text-white-50">Administrador</small>
+            </div>
+            <button class="btn btn-light btn-sm toggle-btn d-lg-none" id="mobileToggle">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+
+        <ul class="nav nav-pills flex-column mb-auto">
+            <li class="nav-item mb-2">
+                <a href="{{ url_for('dashboard.dashboard_view') }}" 
+                   class="nav-link {{ 'active bg-white text-success' if request.endpoint == 'dashboard.dashboard_view' else 'text-white' }}">
+                    <i class="fas fa-tachometer-alt"></i>
+                    <span class="menu-text">Dashboard</span>
+                </a>
+            </li>
+            <li class="nav-item mb-2">
+                <a href="{{ url_for('trabajadores.trabajadores_view') }}" 
+                   class="nav-link {{ 'active bg-white text-success' if request.endpoint == 'trabajadores.trabajadores_view' else 'text-white' }}">
+                    <i class="fas fa-users"></i>
+                    <span class="menu-text">Trabajadores</span>
+                </a>
+            </li>
+            <li class="nav-item mb-2">
+                <a href="{{ url_for('descansos.vista_descansos') }}" 
+                   class="nav-link {{ 'active bg-white text-success' if request.endpoint == 'descansos.vista_descansos' else 'text-white' }}">
+                    <i class="fas fa-bed"></i>
+                    <span class="menu-text">Descansos Médico</span>
+                </a>
+            </li>
+            <li class="nav-item mb-2">
+                <a href="{{ url_for('lista.vista_listadescansos') }}" 
+                   class="nav-link {{ 'active bg-white text-success' if request.endpoint == 'lista.vista_listadescansos' else 'text-white' }}">
+                    <i class="fa fa-user-md"></i>
+                    <span class="menu-text">Lista Descansos</span>
+                </a>
+            </li>
+            <li class="nav-item mb-2">
+                    <a href="{{ url_for('subsidios.seleccionar_descanso') }}" 
+                    class="nav-link {{ 'active bg-white text-success' if request.endpoint == 'subsidios.seleccionar_descanso' else 'text-white' }}">
+                        <i class="fas fa-file-medical"></i>
+                        <span class="menu-text">Registrar Subsidio</span>
+                    </a>
+                </li>
+
+
+            <li class="nav-item mb-2">
+                <a href="{{ url_for('subsidios_lista.lista_subsidios') }}"
+                class="nav-link {{ 'active bg-white text-success' if request.endpoint == 'subsidios_lista.vista_subsidios' else 'text-white' }}">
+                    <i class="fas fa-hand-holding-usd"></i>
+                    <span class="menu-text">Lista de Subsidios</span>
+                </a>
+            </li>
+
+            <!-- <li class="nav-item mb-2">
+                <a href="{{ url_for('ficha_social.vista_ficha_social') }}" 
+                   class="nav-link {{ 'active bg-white text-success' if request.endpoint == 'ficha_social.vista_ficha_social' else 'text-white' }}">
+                    <i class="fas fa-id-card"></i>
+                    <span class="menu-text">Ficha Social</span>
+                </a>
+            </li>
+            <li class="nav-item mb-2">
+                <a href="{{ url_for('reportes.vista_reportes') }}" 
+                   class="nav-link {{ 'active bg-white text-success' if request.endpoint == 'reportes.vista_reportes' else 'text-white' }}">
+                    <i class="fas fa-file-alt"></i>
+                    <span class="menu-text">Reportes</span>
+                </a>
+            </li> -->
+        </ul>
+
+        <div class="mt-auto">
+            <hr class="border-white">
+            <a href="{{ url_for('login.logout') }}" class="nav-link text-white">
+                <i class="fas fa-sign-out-alt me-3"></i>
+                <span class="menu-text">Cerrar Sesión</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content flex-grow-1">
+        <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm">
+            <div class="container-fluid">
+                <button class="btn btn-light d-none d-lg-block" id="sidebarToggle">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <button class="btn btn-light d-lg-none" id="mobileToggle">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <h4 class="navbar-brand mb-0">Gestión de Descansos Médicos</h4>
+                <div class="d-flex align-items-center">
+                    <div class="dropdown">
+                        <button class="btn btn-light dropdown-toggle" type="button" id="userDropdown" data-bs-toggle="dropdown">
+                            <i class="fas fa-user-circle me-1"></i>
+                            <span class="d-none d-md-inline">{{ session['usuario'] }}</span>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item" href="#"><i class="fas fa-user me-2"></i>Perfil</a></li>
+                            <li><a class="dropdown-item" href="#"><i class="fas fa-cog me-2"></i>Configuración</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="{{ url_for('login.logout') }}"><i class="fas fa-sign-out-alt me-2"></i>Cerrar Sesión</a></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <div class="content-wrapper p-4">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            {% block content %}{% endblock %}
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        const sidebar = document.getElementById('sidebar');
+        const sidebarToggle = document.getElementById('sidebarToggle');
+        const mobileToggle = document.getElementById('mobileToggle');
+        const menuTexts = document.querySelectorAll('.menu-text');
+
+        const isCollapsed = localStorage.getItem('sidebarCollapsed') === 'true';
+        if (isCollapsed) collapseSidebar();
+
+        sidebarToggle?.addEventListener('click', () => {
+            const collapsed = sidebar.classList.contains('collapsed');
+            localStorage.setItem('sidebarCollapsed', !collapsed);
+            collapsed ? expandSidebar() : collapseSidebar();
+        });
+
+        mobileToggle?.addEventListener('click', () => {
+            sidebar.classList.toggle('mobile-show');
+        });
+
+        function collapseSidebar() {
+            sidebar.classList.add('collapsed');
+            menuTexts.forEach(text => {
+                text.style.opacity = '0';
+                text.style.width = '0';
+                text.style.marginLeft = '0';
+                text.style.paddingRight = '0';
+            });
+        }
+
+        function expandSidebar() {
+            sidebar.classList.remove('collapsed');
+            menuTexts.forEach(text => {
+                text.style.opacity = '1';
+                text.style.width = 'auto';
+                text.style.marginLeft = '0.5rem';
+                text.style.paddingRight = '1rem';
+            });
+        }
+
+        document.querySelectorAll('.nav-link').forEach(link => {
+            link.addEventListener('click', () => {
+                if (window.innerWidth < 992) sidebar.classList.remove('mobile-show');
+            });
+        });
+
+        document.addEventListener('click', event => {
+            if (sidebar && window.innerWidth < 992 && !sidebar.contains(event.target)) {
+                sidebar.classList.remove('mobile-show');
+            }
+        });
+    </script>
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>

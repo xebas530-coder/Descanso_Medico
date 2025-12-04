@@ -1,0 +1,39 @@
+/descansos_medicos
+│
+├── app.py                          # Punto de entrada de la aplicación Flask
+│
+├── /blueprints                    # Módulos separados por funcionalidad
+│   ├── __init__.py
+│   ├── trabajadores.py
+│   ├── lista_descansos.py
+│   ├── descansos.py
+│   ├── subsidios.py
+│   ├── subsidios_lista.py
+│   ├── login.py
+│   ├── ficha_social.py
+│   ├── alertas.py
+│   ├── dashboard.py
+│   └── reportes.py
+│
+├── /db
+│   ├── data.py                    # Conexión MySQL
+│   └── data_server.py            # Conexión SQL Server
+│
+├── /templates                     # Plantillas HTML para Jinja2
+│   ├── base.html                  # Plantilla base con navbar/layout
+│   ├── login.html                 # Página de inicio o login
+│   ├── dashboard.html            # Vista de KPIs y resúmenes
+│   ├── trabajadores.html         # Sincronización y lista de trabajadores
+│   ├── descansos.html            # Registro y visualización de descansos médicos
+│   ├── subsidios.html            # Gestión de subsidios
+│   ├── ficha_social.html         # Formulario de ficha social
+│   ├── alertas.html              # Alertas por duración de descansos
+│   └── reportes.html             # Exportación de datos, PDF, Excel, etc.
+│
+├── /static
+│   ├── css/
+│   │   └── estilos.css           # Tu hoja de estilos personalizada
+│   ├── js/
+│   │   └── scripts.js            # JS para validaciones o interacciones
+│   └── img/
+│       └── logo.png              # Imágenes como logos o íconos

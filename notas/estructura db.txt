@@ -1,0 +1,73 @@
+CREATE TABLE trabajadores (
+    dni VARCHAR(15) PRIMARY KEY,  -- DNI como clave primaria
+    nombre_completo VARCHAR(255),
+    fecha_ingreso DATE,
+    fecha_cese DATE,
+    nombre_cargo VARCHAR(255),
+    nombre_area VARCHAR(255),
+    sucursal VARCHAR(255),
+    tipo_trabajador VARCHAR(100),   -- Ej: Permanente, Contratado, etc.
+    estado_empleado ENUM('Activo', 'Inactivo') DEFAULT 'Activo'
+);
+
+
+CREATE TABLE descansos_medicos (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    dni VARCHAR(15),
+    fecha_inicio DATE,
+    fecha_fin DATE,
+    dias INT,  -- Número de días de descanso
+    diagnostico TEXT,
+    centro_salud VARCHAR(255),
+    tipo_descanso ENUM('Enfermedad', 'Accidente'),
+    medico VARCHAR(255),
+    codigo_medico VARCHAR(50),
+    documento VARCHAR(255),  -- Documento escaneado (opcional)
+    username VARCHAR(255),  -- Usuario que registra el descanso
+    fecha_registro TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (dni) REFERENCES trabajadores(dni) ON DELETE CASCADE
+);
+CREATE TABLE subsidios (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    dni VARCHAR(15),
+    monto DECIMAL(10, 2) NOT NULL,
+    estado ENUM('Pendiente', 'Enviado', 'Aprobado', 'Rechazado') DEFAULT 'Pendiente',
+    fecha_generacion DATE NOT NULL,
+    año INT NOT NULL,  -- Año del subsidio
+    descanso_id INT,   -- Relacionado con el descanso médico
+    username VARCHAR(255),   -- Usuario que registró el subsidio
+    fecha_registro TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (dni) REFERENCES trabajadores(dni) ON DELETE CASCADE,
+    FOREIGN KEY (descanso_id) REFERENCES descansos_medicos(id) ON DELETE CASCADE
+);
+CREATE TABLE control_dias_acumulados (
+    dni VARCHAR(15),
+    año INT,
+    total_dias INT,  -- Total de días de descanso en el año
+    fecha_actualizacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (dni, año),
+    FOREIGN KEY (dni) REFERENCES trabajadores(dni) ON DELETE CASCADE
+);
+CREATE TABLE alertas_notificaciones (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    dni VARCHAR(15),
+    mensaje TEXT,
+    tipo_alerta ENUM('Exceso de días', 'Subsidio pendiente', 'Ficha incompleta'),
+    estado_alerta ENUM('Pendiente', 'Leída') DEFAULT 'Pendiente',
+    fecha_alerta TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (dni) REFERENCES trabajadores(dni) ON DELETE CASCADE
+);
+CREATE TABLE ficha_social (
+    dni VARCHAR(15),
+    conyuge VARCHAR(255),  -- Información del cónyuge
+    hijos TEXT,  -- Información de hijos (puede ser texto o JSON)
+    dependientes TEXT,  -- Información de dependientes
+    tipo_vivienda VARCHAR(100),  -- Tipo de vivienda
+    servicios_basicos VARCHAR(255),  -- Servicios básicos disponibles en la vivienda
+    condiciones_vivienda TEXT,  -- Condiciones de la vivienda
+    enfermedades TEXT,  -- Enfermedades previas o actuales
+    discapacidades TEXT,  -- Discapacidades registradas
+    tipo_seguro VARCHAR(100),  -- Tipo de seguro (Ej: Essalud, Particular)
+    fecha_registro TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (dni) REFERENCES trabajadores(dni) ON DELETE CASCADE
+);

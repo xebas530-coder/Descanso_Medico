@@ -1,0 +1,423 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container">
+    <div class="card border-0 shadow-lg mt-4">
+        <div class="card-header bg-primary text-white">
+            <h2 class="mb-0"><i class="fas fa-file-medical me-2"></i>Registro de Descanso Médico</h2>
+        </div>
+        
+        <div class="card-body">
+            {% if mensaje %}
+            <div class="alert alert-{{ 'success' if 'correctamente' in mensaje else 'danger' }} alert-dismissible fade show">
+                {{ mensaje }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            {% endif %}
+
+            <form method="POST" enctype="multipart/form-data" class="needs-validation" novalidate>
+                    <!-- Sección de datos del trabajador -->
+                    <div class="row mb-4">
+                        <div class="col-md-4 mb-3">
+                            <label for="dni" class="form-label fw-bold">DNI</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="fas fa-id-card"></i></span>
+                                <input type="number" id="dni" name="dni" class="form-control" 
+                                    list="dni-list" autocomplete="off" required>
+                                <datalist id="dni-list"></datalist>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="nombre" class="form-label fw-bold">Nombre</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="fas fa-user"></i></span>
+                                <input type="text" id="nombre" name="nombre" class="form-control" disabled>
+                            </div>
+                            <div id="error-nombre" class="invalid-feedback" style="display: none;">
+                                Trabajador no encontrado
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="cargo" class="form-label fw-bold">Cargo</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="fas fa-briefcase"></i></span>
+                                <input type="text" id="cargo" name="cargo" class="form-control" disabled>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Sección de fechas y días -->
+                    <div class="row mb-4">
+                        <div class="col-md-3 mb-3">
+                            <label for="fecha_inicio" class="form-label fw-bold">Fecha Inicio</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="far fa-calendar-alt"></i></span>
+                                <input type="date" id="fecha_inicio" name="fecha_inicio" class="form-control" required>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label for="fecha_fin" class="form-label fw-bold">Fecha Fin</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="far fa-calendar-check"></i></span>
+                                <input type="date" id="fecha_fin" name="fecha_fin" class="form-control" required>
+                            </div>
+                        </div>
+                        <div class="col-md-2 mb-3">
+                            <label for="dias" class="form-label fw-bold">Días</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="fas fa-calculator"></i></span>
+                                <input type="number" id="dias" name="dias" class="form-control" readonly>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="tipo_descanso" class="form-label fw-bold">Tipo de Descanso</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="fas fa-stethoscope"></i></span>
+                                <select id="tipo_descanso" name="tipo_descanso" class="form-select" required>
+                                    <option value="">Seleccione tipo...</option>
+                                    <option value="Enfermedad comun">Enfermedad común</option>
+                                    <option value="Accidente comun">Accidente común</option>
+                                    <option value="Accidente trabajo">Accidente de trabajo</option>
+                                    <option value="Maternidad">Maternidad</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Sección de datos médicos -->
+                    <div class="row mb-4">
+                        <div class="col-md-4 mb-3">
+                            <label for="centro_salud" class="form-label fw-bold">Centro de Salud</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="fas fa-hospital"></i></span>
+                                <select id="centro_salud" name="centro_salud" class="form-select" required>
+                                    <option value="">Seleccione centro...</option>
+                                    <option value="Minsa">Establecimiento Minsa</option>
+                                    <option value="EsSalud">Hospital EsSalud</option>
+                                    <option value="Clínica Privada">Clínica Privada</option>
+                                    <option value="Policlínico Particular">Policlínico Particular</option>
+                                    <option value="Otro">Otro centro de salud</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-4 mb-3">
+                            <label for="medico" class="form-label fw-bold">Médico Tratante</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="fas fa-user-md"></i></span>
+                                <input type="text" id="medico" name="medico" class="form-control solo-letras" required>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-4 mb-3">
+                            <label for="codigo_medico" class="form-label fw-bold">CMP/RNE</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="fas fa-id-badge"></i></span>
+                                <input type="text" id="codigo_medico" name="codigo_medico" class="form-control" required>
+                                <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalCMP">
+                                    <i class="fas fa-search"></i> Verificar
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Sección de diagnóstico -->
+                    <div class="row mb-4">
+                        <div class="col-md-8 mb-3">
+                            <label for="diagnostico" class="form-label fw-bold">Diagnóstico</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="fas fa-diagnoses"></i></span>
+                                <input type="text" id="diagnostico" name="diagnostico" class="form-control solo-letras" 
+                                    list="diagnosticos-list" autocomplete="off" required>
+                                <datalist id="diagnosticos-list"></datalist>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="zona_afectada" class="form-label fw-bold">Zona Afectada</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="fas fa-user-injured"></i></span>
+                                <select id="zona_afectada" name="zona_afectada" class="form-select" required>
+                                    <option value="">Seleccione zona...</option>
+                                    <option value="ENFERMEDADES MUSCULOS ESQUELETICOS">Músculo-esquelético</option>
+                                    <option value="ENFERMEDADES RESPIRATORIAS">Respiratorio</option>
+                                    <option value="ENFERMEDADES ABDOMINALES">Abdominal</option>
+                                    <option value="CABEZA">Cabeza</option>
+                                    <option value="BOCA">Boca</option>
+                                    <option value="OJO">Ojo</option>
+                                    <option value="PIEL">Piel</option>
+                                    <option value="GINECOLOGICO">Ginecológico</option>
+                                    <option value="RIÑON">Riñón</option>
+                                    <option value="GENERAL">General</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Sección de Documento/Descripción -->
+                    <div class="row mb-4">
+                        <div class="col-md-9 mb-3">
+                            <label for="descripcion" class="form-label fw-bold">Descripción Adicional</label>
+                            <textarea id="descripcion" name="descripcion" class="form-control solo-letras" rows="3" 
+                                    placeholder="Observaciones, recomendaciones médicas..."></textarea>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label for="documento" class="form-label fw-bold">Documento Adjunto</label>
+                            <input type="file" id="documento" name="documento" class="form-control" accept=".pdf,.jpg,.png">
+                            <small class="text-muted">Formatos: PDF, JPG, PNG (max 5MB)</small>
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-3">
+                        <button type="reset" class="btn btn-secondary me-md-2">
+                            <i class="fas fa-eraser me-2"></i>Limpiar
+                        </button>
+                        <button type="submit" class="btn btn-primary px-4">
+                            <i class="fas fa-save me-2"></i>Registrar Descanso
+                        </button>
+                    </div>
+                </form>
+        </div>
+    </div>
+</div>
+<!-- modal medico-->
+ <!-- Modal de Verificación CMP -->
+<div class="modal fade" id="modalCMP" tabindex="-1" aria-labelledby="modalCMPLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content shadow">
+      <div class="modal-header bg-primary text-white">
+        <h5 class="modal-title" id="modalCMPLabel"><i class="fas fa-user-md me-2"></i>Verificar Médico CMP</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+      <div class="modal-body">
+        <form id="formCMP">
+          <div class="row mb-3">
+            <div class="col-md-3">
+              <label class="form-label">CMP</label>
+              <input type="text" class="form-control" id="cmp_input" name="cmp">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Apellido Paterno</label>
+              <input type="text" class="form-control" id="appaterno_input" name="appaterno">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Apellido Materno</label>
+              <input type="text" class="form-control" id="apmaterno_input" name="apmaterno">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Nombres</label>
+              <input type="text" class="form-control" id="nombres_input" name="nombres">
+            </div>
+          </div>
+          <div class="d-grid gap-2">
+            <button type="button" id="btnBuscarCMP" class="btn btn-primary">
+              <i class="fas fa-search"></i> Consultar CMP
+            </button>
+          </div>
+        </form>
+        <div id="resultadoCMP" class="mt-3"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Incluir Font Awesome para los iconos -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+<style>
+    .card {
+        border-radius: 0.5rem;
+        overflow: hidden;
+    }
+    
+    .card-header {
+        padding: 1.25rem 1.5rem;
+    }
+    
+    .form-label {
+        margin-bottom: 0.5rem;
+    }
+    
+    .input-group-text {
+        min-width: 45px;
+        justify-content: center;
+    }
+    
+    textarea {
+        min-height: 100px;
+        resize: vertical;
+    }
+    
+    .btn-lg {
+        padding: 0.5rem 1.5rem;
+    }
+    
+    .invalid-feedback {
+        display: block;
+        margin-top: 0.25rem;
+    }
+</style>
+
+<script>
+
+// Verificación CMP
+document.getElementById("btnBuscarCMP").addEventListener("click", () => {
+    const cmp = document.getElementById("cmp_input").value.trim();
+    const appaterno = document.getElementById("appaterno_input").value.trim();
+    const apmaterno = document.getElementById("apmaterno_input").value.trim();
+    const nombres = document.getElementById("nombres_input").value.trim();
+
+    if (!cmp && !appaterno && !apmaterno && !nombres) {
+        document.getElementById("resultadoCMP").innerHTML = "<div class='alert alert-warning'>Ingrese al menos un dato para buscar.</div>";
+        return;
+    }
+
+    fetch("/descansos/verificar_cmp", {
+
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ cmp, appaterno, apmaterno, nombres })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.error) {
+            document.getElementById("resultadoCMP").innerHTML = `<div class='alert alert-danger'>${data.error}</div>`;
+        } else {
+            document.getElementById("resultadoCMP").innerHTML = `
+                <div class="alert alert-success">
+                    <strong>Médico encontrado:</strong><br>
+                    CMP: ${data.cmp}<br>
+                    Nombre: ${data.nombres} ${data.appaterno} ${data.apmaterno}<br>
+                    <a href="${data.detalle_url}" target="_blank" class="btn btn-outline-info btn-sm mt-2">
+                        Ver ficha completa
+                    </a>
+                </div>
+            `;
+            // Llenar en el formulario principal
+            document.getElementById("codigo_medico").value = data.cmp;
+            document.getElementById("medico").value = `${data.nombres} ${data.appaterno} ${data.apmaterno}`;
+        }
+    })
+    .catch(() => {
+        document.getElementById("resultadoCMP").innerHTML = "<div class='alert alert-danger'>Error al consultar CMP.</div>";
+    });
+});
+
+
+
+    // Tu código JavaScript existente se mantiene exactamente igual
+    const dniInput = document.getElementById('dni');
+    const nombreInput = document.getElementById('nombre');
+    const cargoInput = document.getElementById('cargo');
+    const errorDiv = document.getElementById('error-nombre');
+    const dniList = document.getElementById('dni-list');
+    const diagnosticoInput = document.getElementById('diagnostico');
+    const zonaAfectadaInput = document.getElementById('zona_afectada');
+    const diagnosticosList = document.getElementById('diagnosticos-list');
+
+    // Autocompletado de diagnóstico
+    diagnosticoInput.addEventListener('input', () => {
+        const term = diagnosticoInput.value.trim();
+        if (term.length < 3) {
+            diagnosticosList.innerHTML = '';
+            return;
+        }
+
+        fetch(`/descansos/buscar_diagnostico?term=${encodeURIComponent(term)}`)
+            .then(res => res.json())
+            .then(diagnosticos => {
+                diagnosticosList.innerHTML = '';
+                diagnosticos.forEach(d => {
+                    const opt = document.createElement('option');
+                    opt.value = d.diagnostico;
+                    opt.dataset.zona = d.zona_afectada;
+                    diagnosticosList.appendChild(opt);
+                });
+            })
+            .catch(console.error);
+    });
+
+    // Autocompletar zona afectada al seleccionar diagnóstico
+    diagnosticoInput.addEventListener('change', () => {
+        const selectedOption = [...diagnosticosList.options].find(
+            opt => opt.value === diagnosticoInput.value
+        );
+        if (selectedOption && selectedOption.dataset.zona) {
+            zonaAfectadaInput.value = selectedOption.dataset.zona;
+        }
+    });
+
+    dniInput.addEventListener('blur', function() {
+        const dni = this.value.trim();
+        if (dni.length < 8) {
+            nombreInput.value = '';
+            cargoInput.value = '';
+            errorDiv.style.display = 'none';
+            return;
+        }
+
+        fetch(`/descansos/buscar_dni?dni=${dni}`)
+            .then(res => {
+                if (!res.ok) throw new Error('No encontrado');
+                return res.json();
+            })
+            .then(data => {
+                nombreInput.value = data.nombre;
+                cargoInput.value = data.cargo;
+                errorDiv.style.display = 'none';
+            })
+            .catch(() => {
+                nombreInput.value = '';
+                cargoInput.value = '';
+                errorDiv.style.display = 'block';
+            });
+    });
+
+    function calcularDias() {
+        const inicioInput = document.getElementById('fecha_inicio');
+        const finInput = document.getElementById('fecha_fin');
+        const diasInput = document.getElementById('dias');
+
+        const inicio = new Date(inicioInput.value);
+        const fin = new Date(finInput.value);
+
+        if (inicioInput.value && finInput.value && fin >= inicio) {
+            const diffMs = fin - inicio;
+            const dias = Math.floor(diffMs / (1000 * 60 * 60 * 24)) + 1;
+            diasInput.value = dias;
+        } else {
+            diasInput.value = '';
+        }
+    }
+
+    document.getElementById('fecha_inicio').addEventListener('change', calcularDias);
+    document.getElementById('fecha_fin').addEventListener('change', calcularDias);
+
+    dniInput.addEventListener('input', () => {
+        const term = dniInput.value.trim();
+        if (term.length < 3) {
+            dniList.innerHTML = '';
+            return;
+        }
+
+        fetch(`/descansos/sugerir_dni?term=${encodeURIComponent(term)}`)
+            .then(res => res.json())
+            .then(dnIs => {
+                dniList.innerHTML = '';
+                dnIs.forEach(dni => {
+                    const opt = document.createElement('option');
+                    opt.value = dni;
+                    dniList.appendChild(opt);
+                });
+            })
+            .catch(console.error);
+    });
+
+    document.querySelectorAll('.solo-letras').forEach(function (input) {
+    input.addEventListener('input', function () {
+      this.value = this.value.replace(/[^A-Za-zÁÉÍÓÚáéíóúÑñ\s]/g, '');
+    });
+  });
+</script>
+{% endblock %}

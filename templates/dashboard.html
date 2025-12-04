@@ -1,0 +1,233 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container-fluid px-4">
+    <!-- Encabezado -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="mb-0"><i class="fas fa-tachometer-alt me-2"></i>Dashboard de Descansos Médicos</h1>
+            <small class="text-muted">Última actualización: {{ ultima_actualizacion }}</small>
+        </div>
+        <div class="text-end">
+            <span class="badge bg-primary p-2">Hoy: {{ hoy }}</span>
+        </div>
+    </div>
+
+    <!-- Tarjetas de métricas principales -->
+    <div class="row mb-4">
+        <!-- Trabajadores -->
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-start border-primary border-4 shadow h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-primary fw-bold">TRABAJADORES</h6>
+                            <h2 class="mb-0">{{ metricas.trabajadores.total }}</h2>
+                        </div>
+                        <i class="fas fa-users fa-2x text-primary opacity-25"></i>
+                    </div>
+                    <hr>
+                    <div class="row text-center">
+                        <div class="col-6">
+                            <span class="text-success fw-bold">{{ metricas.trabajadores.activos }}</span>
+                            <p class="small mb-0">Activos</p>
+                        </div>
+                        <div class="col-6">
+                            <span class="text-warning fw-bold">{{ metricas.trabajadores.inactivos }}</span>
+                            <p class="small mb-0">Inactivos</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Descansos -->
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-start border-info border-4 shadow h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-info fw-bold">DESCANSOS TOTALES</h6>
+                            <h2 class="mb-0">{{ metricas.descansos.total }}</h2>
+                        </div>
+                        <i class="fas fa-procedures fa-2x text-info opacity-25"></i>
+                    </div>
+                    <hr>
+                    <div class="row text-center">
+                        <div class="col-4">
+                            <span class="text-success fw-bold">{{ metricas.descansos.activos }}</span>
+                            <p class="small mb-0">Activos</p>
+                        </div>
+                        <div class="col-4">
+                            <span class="text-primary fw-bold">{{ metricas.descansos.finalizados }}</span>
+                            <p class="small mb-0">Finalizados</p>
+                        </div>
+                        <div class="col-4">
+                            <span class="text-warning fw-bold">{{ metricas.descansos.programados }}</span>
+                            <p class="small mb-0">Programados</p>
+                        </div>
+                    </div>
+                </div>
+                
+            </div>
+        </div>
+
+        <!-- Promedios -->
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-start border-success border-4 shadow h-100">
+                <div class="card-body">
+                    <h6 class="text-success fw-bold">PROMEDIOS</h6>
+                    <div class="mt-3">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Días por descanso:</span>
+                            <strong>{{ (metricas.descansos.promedio_dias or 0) | round(1) }} días</strong>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Trabajadores con descansos:</span>
+                            <strong>
+                                {% if metricas.trabajadores.total > 0 %}
+                                    {{ (metricas.descansos.total / metricas.trabajadores.total * 100) | round(1) }}%
+                                {% else %} 0.0% {% endif %}
+                            </strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tipos de descanso -->
+        <!-- <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-start border-warning border-4 shadow h-100">
+                <div class="card-body">
+                    <h6 class="text-warning fw-bold">TIPOS DE DESCANSO</h6>
+                    <div class="mt-3">
+                        {% for tipo in tipos_descanso_data %}
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>{{ tipo.tipo_descanso }}:</span>
+                            <strong>{{ tipo.cantidad }} ({{ tipo.promedio_dias | round(1) }} días)</strong>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div> -->
+    </div>
+
+    <!-- Gráficos -->
+    <div class="row mb-4">
+        <div class="col-xl-8 mb-4">
+            <div class="card shadow h-100">
+                <div class="card-header bg-white py-3">
+                    <h6 class="m-0 fw-bold text-primary"><i class="fas fa-chart-line me-1"></i> Evolución Mensual de Descansos</h6>
+                </div>
+                <div class="card-body">
+                    <canvas id="evolucionMensualChart" height="300"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-4 mb-4">
+            <div class="card shadow h-100">
+                <div class="card-header bg-white py-3">
+                    <h6 class="m-0 fw-bold text-primary"><i class="fas fa-pie-chart me-1"></i> Distribución por Tipo</h6>
+                </div>
+                <div class="card-body">
+                    <canvas id="distribucionTipoChart" height="300"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-xl-6 mb-4">
+            <div class="card shadow h-100">
+                <div class="card-header bg-white py-3">
+                    <h6 class="m-0 fw-bold text-primary"><i class="fas fa-building me-1"></i> Top 5 Sucursales</h6>
+                </div>
+                <div class="card-body">
+                    <canvas id="topSucursalesChart" height="250"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-6 mb-4">
+            <div class="card shadow h-100">
+                <div class="card-header bg-white py-3">
+                    <h6 class="m-0 fw-bold text-primary"><i class="fas fa-user-md me-1"></i> Top 10 Trabajadores</h6>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>#</th>
+                                    <th>Nombre</th>
+                                    <th>Sucursal</th>
+                                    <th>Descansos</th>
+                                    <th>Total Días</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for trab in top_trabajadores %}
+                                <tr>
+                                    <td>{{ loop.index }}</td>
+                                    <td>{{ trab.nombre_completo }}</td>
+                                    <td>{{ trab.sucursal }}</td>
+                                    <td>{{ trab.cantidad }}</td>
+                                    <td><strong>{{ trab.total_dias }}</strong></td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+const evolucionData = JSON.parse('{{ evolucion_mensual | safe }}');
+const tiposData = JSON.parse('{{ tipos_descanso | safe }}');
+const sucursalesData = JSON.parse('{{ top_sucursales | safe }}');
+
+new Chart(document.getElementById('evolucionMensualChart'), {
+    type: 'line',
+    data: {
+        labels: evolucionData.labels,
+        datasets: [
+            { label: 'Total', data: evolucionData.data.total, borderColor: '#4e73df', fill: true },
+            { label: 'Enfermedad', data: evolucionData.data.enfermedad, borderColor: '#1cc88a', fill: true },
+            { label: 'Accidente', data: evolucionData.data.accidente, borderColor: '#f6c23e', fill: true },
+        ]
+    },
+    options: { responsive: true }
+});
+
+new Chart(document.getElementById('distribucionTipoChart'), {
+    type: 'doughnut',
+    data: {
+        labels: tiposData.labels,
+        datasets: [{
+            data: tiposData.data,
+            backgroundColor: ['#4e73df', '#1cc88a', '#f6c23e', '#e74a3b', '#36b9cc']
+        }]
+    },
+    options: { responsive: true }
+});
+
+new Chart(document.getElementById('topSucursalesChart'), {
+    type: 'bar',
+    data: {
+        labels: sucursalesData.labels,
+        datasets: [{
+            label: 'Descansos',
+            data: sucursalesData.data,
+            backgroundColor: '#4e73df'
+        }]
+    },
+    options: { responsive: true }
+});
+</script>
+{% endblock %}

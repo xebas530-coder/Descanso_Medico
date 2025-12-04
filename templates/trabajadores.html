@@ -1,0 +1,215 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container-fluid px-4">
+    <!-- Encabezado y botones -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="mt-4"><i class="fas fa-users me-2"></i>Gestión de Trabajadores</h1>
+        <a href="#" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#exportModal">
+            <i class="fas fa-file-export me-1"></i> Exportar
+        </a>
+    </div>
+
+    <!-- Card de Filtros -->
+    <div class="card mb-4">
+        <div class="card-header bg-white py-3">
+            <h5 class="mb-0"><i class="fas fa-filter me-2"></i>Filtros Avanzados</h5>
+        </div>
+        <div class="card-body">
+            <form method="GET" class="row g-3">
+                <!-- Fila 1 de filtros -->
+                <div class="col-md-3">
+                    <label for="dni" class="form-label small">DNI</label>
+                    <input type="number" class="form-control form-control-sm" id="dni" name="dni" 
+                           placeholder="Buscar por DNI" value="{{ filtros.dni }}">
+                </div>
+                <div class="col-md-3">
+                    <label for="nombre" class="form-label small">Nombre</label>
+                    <input type="text" class="form-control form-control-sm solo-letras" id="nombre" name="nombre" 
+                           placeholder="Buscar por nombre" value="{{ filtros.nombre }}" required>
+                </div>
+                <div class="col-md-3">
+                    <label for="sucursal" class="form-label small">Sucursal</label>
+                    <select id="sucursal" name="sucursal" class="form-select form-select-sm">
+                        <option value="">Todas las sucursales</option>
+                        {% for sucursal in opciones_filtros.sucursales %}
+                        <option value="{{ sucursal.sucursal }}" {% if filtros.sucursal == sucursal.sucursal %}selected{% endif %}>
+                            {{ sucursal.sucursal }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label for="area" class="form-label small">Área</label>
+                    <select id="area" name="area" class="form-select form-select-sm">
+                        <option value="">Todas las áreas</option>
+                        {% for area in opciones_filtros.areas %}
+                        <option value="{{ area.nombre_area }}" {% if filtros.area == area.nombre_area %}selected{% endif %}>
+                            {{ area.nombre_area }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <!-- Fila 2 de filtros -->
+                <div class="col-md-3">
+                    <label for="estado" class="form-label small">Estado</label>
+                    <select id="estado" name="estado" class="form-select form-select-sm">
+                        <option value="">Todos</option>
+                        <option value="Activo" {% if filtros.estado == 'Activo' %}selected{% endif %}>Activo</option>
+                        <option value="Inactivo" {% if filtros.estado == 'Inactivo' %}selected{% endif %}>Inactivo</option>
+                    </select>
+                </div>
+                
+                <div class="col-md-9 d-flex align-items-end justify-content-end">
+                    <button type="submit" class="btn btn-sm btn-primary me-2">
+                        <i class="fas fa-search me-1"></i> Buscar
+                    </button>
+                    <a href="{{ url_for('trabajadores.trabajadores_view') }}" class="btn btn-sm btn-outline-secondary">
+                        <i class="fas fa-undo me-1"></i> Limpiar
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Card de Resultados -->
+    <div class="card mb-4">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+            <h5 class="mb-0">Resultados</h5>
+            <div class="text-muted small">
+                Mostrando <strong>{{ (pagination.page - 1) * pagination.per_page + 1 }}</strong> - 
+                <strong>{{ [pagination.page * pagination.per_page, pagination.total]|min }}</strong> de 
+                <strong>{{ pagination.total }}</strong> registros
+            </div>
+        </div>
+        
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover table-striped mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th width="100">DNI</th>
+                            <th>Nombre Completo</th>
+                            <th>Área</th>
+                            <th>Cargo</th>
+                            <th width="150">Sucursal</th>
+                            <th width="120">Estado</th>
+                            <th width="100">Antigüedad</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for trabajador in trabajadores %}
+                        <tr>
+                            <td>{{ trabajador.dni }}</td>
+                            <td>{{ trabajador.nombre_completo }}</td>
+                            <td>{{ trabajador.nombre_area }}</td>
+                            <td>{{ trabajador.nombre_cargo }}</td>
+                            <td>{{ trabajador.sucursal }}</td>
+                            <td>
+                                <span class="badge rounded-pill bg-{% if trabajador.estado_empleado == 'Activo' %}success{% else %}secondary{% endif %}">
+                                    {{ trabajador.estado_empleado }}
+                                </span>
+                            </td>
+                            <td>
+                                {% if trabajador.fecha_ingreso %}
+                                    {{ (hoy - trabajador.fecha_ingreso).days // 365 }} años
+                                {% else %}
+                                    N/A
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="7" class="text-center py-4 text-muted">
+                                <i class="fas fa-user-slash fa-2x mb-3"></i><br>
+                                No se encontraron trabajadores con los filtros aplicados
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <!-- Paginación -->
+        {% if pagination.total_pages > 1 %}
+        <div class="card-footer bg-white">
+            <nav aria-label="Paginación">
+                <ul class="pagination pagination-sm justify-content-center mb-0">
+                    <li class="page-item {% if pagination.page == 1 %}disabled{% endif %}">
+                        <a class="page-link" href="{{ url_for('trabajadores.trabajadores_view', page=1, **filtros) }}">
+                            <i class="fas fa-angle-double-left"></i>
+                        </a>
+                    </li>
+                    <li class="page-item {% if pagination.page == 1 %}disabled{% endif %}">
+                        <a class="page-link" href="{{ url_for('trabajadores.trabajadores_view', page=pagination.page-1, **filtros) }}">
+                            <i class="fas fa-angle-left"></i>
+                        </a>
+                    </li>
+                    
+                    {% set start_page = [1, pagination.page - 2]|max %}
+                    {% set end_page = [pagination.total_pages, pagination.page + 2]|min %}
+                    
+                    {% if start_page > 1 %}
+                    <li class="page-item disabled"><span class="page-link">...</span></li>
+                    {% endif %}
+                    
+                    {% for p in range(start_page, end_page + 1) %}
+                    <li class="page-item {% if p == pagination.page %}active{% endif %}">
+                        <a class="page-link" href="{{ url_for('trabajadores.trabajadores_view', page=p, **filtros) }}">
+                            {{ p }}
+                        </a>
+                    </li>
+                    {% endfor %}
+                    
+                    {% if end_page < pagination.total_pages %}
+                    <li class="page-item disabled"><span class="page-link">...</span></li>
+                    {% endif %}
+                    
+                    <li class="page-item {% if pagination.page == pagination.total_pages %}disabled{% endif %}">
+                        <a class="page-link" href="{{ url_for('trabajadores.trabajadores_view', page=pagination.page+1, **filtros) }}">
+                            <i class="fas fa-angle-right"></i>
+                        </a>
+                    </li>
+                    <li class="page-item {% if pagination.page == pagination.total_pages %}disabled{% endif %}">
+                        <a class="page-link" href="{{ url_for('trabajadores.trabajadores_view', page=pagination.total_pages, **filtros) }}">
+                            <i class="fas fa-angle-double-right"></i>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Modal de Exportación -->
+<div class="modal fade" id="exportModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Exportar Datos</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>Seleccione el formato de exportación:</p>
+                <div class="d-grid gap-2">
+                    <button class="btn btn-success"><i class="fas fa-file-excel me-2"></i> Excel (.xlsx)</button>
+                    <button class="btn btn-danger"><i class="fas fa-file-pdf me-2"></i> PDF</button>
+                    <button class="btn btn-secondary"><i class="fas fa-file-csv me-2"></i> CSV</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+  document.querySelectorAll('.solo-letras').forEach(function (input) {
+    input.addEventListener('input', function () {
+      this.value = this.value.replace(/[^A-Za-zÁÉÍÓÚáéíóúÑñ\s]/g, '');
+    });
+  });
+</script>
+
+{% endblock %}

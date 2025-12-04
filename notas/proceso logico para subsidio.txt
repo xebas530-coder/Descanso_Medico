@@ -1,0 +1,84 @@
+✅ AJUSTE AL ANÁLISIS INICIAL CON control_dias_acumulados
+🗂️ Tabla: control_dias_acumulados
+Campo	Tipo	Descripción
+dni	varchar(15)	Identificador del trabajador (PK1)
+año	int(11)	Año del control (PK2)
+total_dias	int(11)	Días acumulados de descanso médico en el año
+fecha_actualizacion	timestamp	Fecha de última actualización
+
+🧩 ¿Cómo se integra al proceso del subsidio?
+Cuando un trabajador tiene más de 20 días acumulados (en total_dias) para un determinado año:
+
+El excedente de días es elegible para subsidio por ESSALUD.
+
+Por ejemplo:
+
+total_dias = 55
+
+Días subsidiables = 55 - 20 = 35 días
+
+Este cálculo se usará para:
+
+Validar si el descanso es apto para subsidio.
+
+Calcular el monto total del subsidio.
+
+📌 Nueva Regla Incorporada
+🔒 El subsidio no se calcula por un único descanso, sino por el total de días acumulados que superen los 20 días anuales.
+
+Esto quiere decir que se puede tener 3 descansos de 10, 15 y 12 días, y solo cuando se supera 20 días acumulados se genera subsidio.
+
+🧭 FLUJO ACTUALIZADO DEL SUBSIDIO (con control_dias_acumulados)
+Verifica descansos acumulados (control_dias_acumulados)
+
+Consulta total_dias por dni y año.
+
+Si total_dias > 20, hay días subsidiables.
+
+Verifica si el descanso ya tiene subsidio generado (desde tabla subsidios)
+
+Si no existe subsidio para el descanso_id actual, mostrar botón “Generar subsidio”.
+
+Calcula el subsidio:
+
+Obtiene las 12 últimas remuneraciones del trabajador (remuneraciones).
+
+Suma el total de esas remuneraciones.
+
+Calcula promedio diario.
+
+Calcula: monto = (total_dias - 20) × promedio_dia.
+
+Muestra vista previa del subsidio.
+
+Registra el resultado en la tabla subsidios.
+
+Actualiza estado del proceso (Pendiente, Enviado, etc.).
+
+Genera PDF con:
+
+Detalle del descanso.
+
+12 remuneraciones.
+
+Resumen financiero del subsidio.
+
+🧱 ENTIDADES FINALES RELACIONADAS
+Entidad	Uso
+descansos_medicos	Registro de cada descanso médico
+control_dias_acumulados	Acumulador anual por trabajador
+remuneraciones (nueva)	Cálculo base del subsidio con las 12 últimas remuneraciones
+subsidios	Resultado financiero del subsidio generado por descanso
+
+🔁 Relación entre tablas (resumen gráfico)
+scss
+Copiar
+Editar
+trabajador(dni)
+   │
+   ├── descansos_medicos.id
+   │       └── subsidios.descanso_id
+   │
+   ├── control_dias_acumulados.dni + año
+   │
+   └── remuneraciones (últimos 12 meses)
